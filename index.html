@@ -3,12 +3,12 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="무매">
 <meta name="theme-color" content="#f4f4f5">
-<title>무매 대시보드</title><style>
+<title>무매·마퍼발 대시보드</title><style>
 *{box-sizing:border-box}
 body{margin:0;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:#f4f4f5;color:#18181b;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:13px;max-width:520px;margin:0 auto}
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 8px}
 .hd b{font-size:18px}.mf{color:#71717a;font-size:11px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e4e4e7;border-radius:10px;padding:3px;margin-bottom:10px;position:sticky;top:4px;z-index:5}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#e4e4e7;border-radius:10px;padding:3px;margin-bottom:10px;position:sticky;top:4px;z-index:5}
 .tabs button{border:0;background:transparent;border-radius:8px;padding:8px 0;font-size:14px;font-weight:600;color:#52525b;font-family:inherit}
 .tabs button.on{background:#fff;color:#18181b;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .sub{display:flex;justify-content:space-between;margin-bottom:6px}
@@ -35,12 +35,15 @@ body{margin:0;padding:12px 12px calc(16px + env(safe-area-inset-bottom));backgro
 .ft{font-size:11.5px;color:#52525b;margin-top:6px;line-height:1.6;background:#fff;border-radius:10px;padding:8px 10px}
 .manual{border:1.5px solid #f59e0b}
 .empty{background:#fff;border-radius:10px;padding:24px;text-align:center;color:#71717a}
+.mrow{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px solid #f4f4f5;font-variant-numeric:tabular-nums}
+.mrow:last-child{border:0}.db{display:grid;grid-template-columns:34px 1fr 64px;gap:6px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums;margin:3px 0}
+.dbb{height:9px;border-radius:3px;background:#22c55e}.dbb.neg{background:#f87171}
 </style></head><body>
-<div class="hd"><b>무매 대시보드</b><span class="mf" id="upd">불러오는 중</span></div>
-<div class="tabs"><button id="b1" class="on" onclick="show(1)">오늘 주문</button><button id="b2" onclick="show(2)">어젯밤 체결</button></div>
-<div id="p1"></div><div id="p2" style="display:none"></div>
+<div class="hd"><b>무매·마퍼발</b><span class="mf" id="upd">불러오는 중</span></div>
+<div class="tabs"><button id="b1" class="on" onclick="show(1)">오늘 주문</button><button id="b2" onclick="show(2)">어젯밤 체결</button><button id="b3" onclick="show(3)">마퍼발</button></div>
+<div id="p1"></div><div id="p2" style="display:none"></div><div id="p3" style="display:none"></div>
 <script>
-function show(n){for(const i of [1,2]){document.getElementById("p"+i).style.display=i==n?"":"none";document.getElementById("b"+i).className=i==n?"on":""}}
+function show(n){for(const i of [1,2,3]){document.getElementById("p"+i).style.display=i==n?"":"none";document.getElementById("b"+i).className=i==n?"on":""}}
 const $0=x=>"$"+Math.round(x).toLocaleString("en-US");
 const $2=x=>"$"+(+x).toLocaleString("en-US",{maximumFractionDigits:2});
 function order(D){
@@ -91,10 +94,30 @@ function fills(D){
   <div><span class="mf">보유</span><b>${p.after}주</b><span class="mf">전 ${p.before}주</span></div></div></div>`;});
  if(D.foot&&D.foot.length) h+=`<div class="ft">${D.foot.join("<br>")}</div>`;
  return h;}
+function won0(x){return (x<0?"-":"")+Math.abs(Math.round(x)).toLocaleString("ko-KR")+"원"}
+function mfv(M){
+ if(!M) return '<div class="empty">마퍼발 데이터 없음</div>';
+ const pc=o=>o.net?(o.op/o.net*100).toFixed(1)+"%":"-";
+ const box=(t,o)=>`<div><div class="mf">${t}</div><div class="sv ${o.op>=0?"up":"dn"}">${won0(o.op)}</div><div class="mf">매출 ${won0(o.net)} · ${o.qty}건</div></div>`;
+ let h=`<div class="sub"><b>마퍼발 영업이익</b><span class="mf">${M.asof} 기준</span></div>
+ <div class="sum">${box("어제 "+M.yest.label,M.yest)}${box(M.month.label,M.month)}${box("지난달 "+M.prev.label,M.prev)}</div>`;
+ const m=M.month;
+ h+=`<div class="card"><div class="top"><span class="nm">${m.label} 손익</span><span class="pn ${m.op>=0?"up":"dn"}">마진 ${pc(m)}</span></div>
+ <div style="margin-top:6px"><div class="mrow"><span>매출</span><b>${won0(m.net)}</b></div>
+ <div class="mrow"><span>매출원가</span><span class="dn">-${won0(m.cogs)}</span></div>
+ <div class="mrow"><span>채널 수수료</span><span class="dn">-${won0(m.commission)}</span></div>
+ <div class="mrow"><span>광고비</span><span class="dn">-${won0(m.ad)}</span></div>
+ <div class="mrow"><span>배송비</span><span class="dn">-${won0(m.shipping)}</span></div>
+ <div class="mrow"><b>영업이익</b><b class="${m.op>=0?"up":"dn"}">${won0(m.op)}</b></div></div></div>`;
+ h+=`<div class="card"><div class="nm" style="margin-bottom:4px">채널별 매출 (${m.label})</div>`+(m.ch.length?m.ch.map(c=>`<div class="mrow"><span>${c.n} · ${c.qty}건</span><b>${won0(c.net)}</b></div>`).join(""):'<div class="mf">주문 없음</div>')+`</div>`;
+ const mx=Math.max(1,...M.days.map(d=>Math.abs(d.op)));
+ h+=`<div class="card"><div class="nm" style="margin-bottom:4px">최근 14일 영업이익</div>`+M.days.slice().reverse().map(d=>`<div class="db"><span class="mf">${d.d}</span><div><div class="dbb ${d.op<0?"neg":""}" style="width:${Math.max(2,Math.abs(d.op)/mx*100)}%"></div></div><span style="text-align:right">${won0(d.op)}</span></div>`).join("")+`<div class="mf" style="margin-top:4px">오늘(${M.today.label}): 매출 ${won0(M.today.net)} · 영업이익 ${won0(M.today.op)}</div></div>`;
+ return h;}
 fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(d=>{
  document.getElementById("upd").textContent="업데이트 "+d.updated;
  document.getElementById("p1").innerHTML=order(d.order);
  document.getElementById("p2").innerHTML=fills(d.fill);
+ document.getElementById("p3").innerHTML=mfv(d.mfv);
  const hr=new Date().getHours(); show((hr>=6&&hr<17)?2:1);
 }).catch(e=>{document.getElementById("upd").textContent="불러오기 실패";});
 </script></body></html>
