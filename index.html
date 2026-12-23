@@ -38,6 +38,14 @@ body{margin:0;padding:12px 12px calc(16px + env(safe-area-inset-bottom));backgro
 .mrow{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px solid #f4f4f5;font-variant-numeric:tabular-nums}
 .mrow:last-child{border:0}.db{display:grid;grid-template-columns:34px 1fr 64px;gap:6px;align-items:center;font-size:11px;font-variant-numeric:tabular-nums;margin:3px 0}
 .dbb{height:9px;border-radius:3px;background:#22c55e}.dbb.neg{background:#f87171}
+.mch{display:flex;align-items:flex-end;gap:4px;height:150px;margin:24px 0 4px;border-bottom:1px solid #e4e4e7}
+.mcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.mb{width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+.mb i{display:block;width:45%;border-radius:3px 3px 0 0}.mb .n{background:#d4d4d8}.mb .o{background:#22c55e}.mb .o.neg{background:#f87171}.mcol.cur .o{background:#0ea5e9}
+.mv{position:absolute;font-size:9.5px;font-weight:700;color:#15803d;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx{display:flex;gap:4px}.mx span{flex:1;text-align:center;font-size:10px;color:#71717a}
+.lg{display:flex;gap:10px;font-size:10.5px;color:#52525b;margin-top:6px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.mt{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;font-variant-numeric:tabular-nums}.mt td,.mt th{padding:4px 2px;text-align:right;border-bottom:1px solid #f4f4f5}.mt th{color:#71717a;font-weight:500}.mt td:first-child,.mt th:first-child{text-align:left}
 </style></head><body>
 <div class="hd"><b>무매·마퍼발</b><span class="mf" id="upd">불러오는 중</span></div>
 <div class="tabs"><button id="b1" class="on" onclick="show(1)">오늘 주문</button><button id="b2" onclick="show(2)">어젯밤 체결</button><button id="b3" onclick="show(3)">마퍼발</button></div>
@@ -112,6 +120,17 @@ function mfv(M){
  h+=`<div class="card"><div class="nm" style="margin-bottom:4px">채널별 매출 (${m.label})</div>`+(m.ch.length?m.ch.map(c=>`<div class="mrow"><span>${c.n} · ${c.qty}건</span><b>${won0(c.net)}</b></div>`).join(""):'<div class="mf">주문 없음</div>')+`</div>`;
  const mx=Math.max(1,...M.days.map(d=>Math.abs(d.op)));
  h+=`<div class="card"><div class="nm" style="margin-bottom:4px">최근 14일 영업이익</div>`+M.days.slice().reverse().map(d=>`<div class="db"><span class="mf">${d.d}</span><div><div class="dbb ${d.op<0?"neg":""}" style="width:${Math.max(2,Math.abs(d.op)/mx*100)}%"></div></div><span style="text-align:right">${won0(d.op)}</span></div>`).join("")+`<div class="mf" style="margin-top:4px">오늘(${M.today.label}): 매출 ${won0(M.today.net)} · 영업이익 ${won0(M.today.op)}</div></div>`;
+ if(M.months&&M.months.length){
+  const ms=M.months, mxv=Math.max(1,...ms.map(x=>Math.max(x.net,Math.abs(x.op)))), man=x=>(x/10000).toFixed(x>=1e6||x<=-1e6?0:1)+"만";
+  const Y=M.ytd||{};
+  h+=`<div class="card"><div class="top"><span class="nm">월별 영업이익</span><span class="mf">최근 ${ms.length}개월</span></div>
+  <div class="sum" style="grid-template-columns:1fr 1fr;margin:8px 0 0"><div style="background:#f4f4f5"><div class="mf">${Y.label||"올해 누적"} 영업이익</div><div class="sv up">${won0(Y.op||0)}</div><div class="mf">매출 ${won0(Y.net||0)} · 마진 ${Y.net?(Y.op/Y.net*100).toFixed(1):0}%</div></div>
+  <div style="background:#f4f4f5"><div class="mf">월 평균 영업이익</div><div class="sv">${won0(ms.reduce((a,x)=>a+x.op,0)/ms.length)}</div><div class="mf">최고 ${ms.reduce((a,x)=>x.op>a.op?x:a).ym.slice(5)*1}월 ${man(Math.max(...ms.map(x=>x.op)))}</div></div></div>
+  <div class="mch">${ms.map(x=>`<div class="mcol ${x.cur?"cur":""}"><span class="mv" style="bottom:${Math.abs(x.op)/mxv*100+2}%">${man(x.op)}</span><div class="mb"><i class="n" style="height:${x.net/mxv*100}%"></i><i class="o ${x.op<0?"neg":""}" style="height:${Math.max(1,Math.abs(x.op)/mxv*100)}%"></i></div></div>`).join("")}</div>
+  <div class="mx">${ms.map(x=>`<span>${x.ym.slice(5)*1}월</span>`).join("")}</div>
+  <div class="lg"><span><i style="background:#d4d4d8"></i>매출</span><span><i style="background:#22c55e"></i>영업이익</span><span><i style="background:#0ea5e9"></i>이번 달(진행 중)</span></div>
+  <table class="mt"><tr><th>월</th><th>매출</th><th>광고비</th><th>영업이익</th><th>마진</th></tr>${ms.slice().reverse().map(x=>`<tr><td>${x.ym.replace("-",".")}${x.cur?" *":""}</td><td>${won0(x.net)}</td><td>${won0(x.ad)}</td><td class="${x.op>=0?"up":"dn"}"><b>${won0(x.op)}</b></td><td>${x.net?(x.op/x.net*100).toFixed(1)+"%":"-"}</td></tr>`).join("")}</table>
+  <div class="mf" style="margin-top:4px">* 이번 달은 오늘까지. 기록은 2026년 4월부터.${M.warn&&M.warn.length?" 주의: "+M.warn.join(", "):""}</div></div>`;}
  return h;}
 fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(d=>{
  document.getElementById("upd").textContent="업데이트 "+d.updated;
