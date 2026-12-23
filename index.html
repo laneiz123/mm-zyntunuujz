@@ -1,0 +1,100 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="무매">
+<meta name="theme-color" content="#f4f4f5">
+<title>무매 대시보드</title><style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:#f4f4f5;color:#18181b;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:13px;max-width:520px;margin:0 auto}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 8px}
+.hd b{font-size:18px}.mf{color:#71717a;font-size:11px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e4e4e7;border-radius:10px;padding:3px;margin-bottom:10px;position:sticky;top:4px;z-index:5}
+.tabs button{border:0;background:transparent;border-radius:8px;padding:8px 0;font-size:14px;font-weight:600;color:#52525b;font-family:inherit}
+.tabs button.on{background:#fff;color:#18181b;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sub{display:flex;justify-content:space-between;margin-bottom:6px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.sum>div{background:#fff;border-radius:10px;padding:8px 10px}
+.sv{font-size:16px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.card{background:#fff;border-radius:10px;padding:10px 11px;margin-bottom:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.nm{font-size:14.5px;font-weight:700}.pill{font-size:10px;padding:1px 6px;border-radius:999px;background:#e4e4e7;margin-left:5px;white-space:nowrap}
+.late,.bad{background:#fde2e2!important}.ok{background:#dcfce7!important}.warn{background:#fef3c7!important}
+.up{color:#16a34a}.dn{color:#dc2626}.pn{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:#e4e4e7;margin:7px 0 4px;position:relative;overflow:hidden}
+.fill{height:100%;background:#0ea5e9}.half{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#18181b;opacity:.3}
+.meta{display:flex;justify-content:space-between;font-size:11.5px;color:#52525b;font-variant-numeric:tabular-nums;gap:8px}
+.ord{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.ord>div{border-radius:7px;padding:6px 8px;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.buy{background:#eff6ff}.sell{background:#fef2f2}
+.ord .t{font-size:10.5px;font-weight:700;margin-bottom:1px}.buy .t{color:#2563eb}.sell .t{color:#dc2626}
+.crash{color:#71717a;font-size:11px}
+.buyc{color:#2563eb}.sellc{color:#dc2626}
+.st{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:7px}.st>div{background:#f4f4f5;border-radius:7px;padding:5px 8px}
+.st>div.b{background:#eff6ff}.st>div.s{background:#fef2f2}
+.st b{font-size:16px;font-variant-numeric:tabular-nums;display:block;line-height:1.25}
+.ft{font-size:11.5px;color:#52525b;margin-top:6px;line-height:1.6;background:#fff;border-radius:10px;padding:8px 10px}
+.manual{border:1.5px solid #f59e0b}
+.empty{background:#fff;border-radius:10px;padding:24px;text-align:center;color:#71717a}
+</style></head><body>
+<div class="hd"><b>무매 대시보드</b><span class="mf" id="upd">불러오는 중</span></div>
+<div class="tabs"><button id="b1" class="on" onclick="show(1)">오늘 주문</button><button id="b2" onclick="show(2)">어젯밤 체결</button></div>
+<div id="p1"></div><div id="p2" style="display:none"></div>
+<script>
+function show(n){for(const i of [1,2]){document.getElementById("p"+i).style.display=i==n?"":"none";document.getElementById("b"+i).className=i==n?"on":""}}
+const $0=x=>"$"+Math.round(x).toLocaleString("en-US");
+const $2=x=>"$"+(+x).toLocaleString("en-US",{maximumFractionDigits:2});
+function order(D){
+ if(!D) return '<div class="empty">주문표 없음</div>';
+ const R=D.rate, won=x=>"약 "+(x<0?"-":"")+Math.round(Math.abs(x)*R/10000).toLocaleString("ko-KR")+"만";
+ let seed=0,used=0,cost=0,val=0; D.pf.forEach(p=>{seed+=p.seed;used+=p.used;cost+=p.avg*p.q;val+=p.now*p.q});
+ const v=D.vr; if(v){cost+=v.avg*v.q;val+=v.now*v.q}
+ const pnl=val-cost,s=pnl>=0?"+":"-";
+ let h=`<div class="sub"><b>${D.day} 밤 주문</b><span class="mf">${D.date} · 환율 ${R.toLocaleString()}원</span></div>
+ <div class="sum"><div><div class="mf">무매 총 시드</div><div class="sv">${$0(seed)}</div><div class="mf">${won(seed)} 원</div></div>
+ <div><div class="mf">총 매수금액</div><div class="sv">${$0(used)}</div><div class="mf">${won(used)} 원 · ${(used/seed*100).toFixed(0)}%</div></div>
+ <div><div class="mf">평가손익 (VR 포함)</div><div class="sv ${pnl>=0?"up":"dn"}">${s}${$0(Math.abs(pnl))}</div><div class="mf">${s}${cost?Math.abs(pnl/cost*100).toFixed(1):0}% · ${won(pnl)} 원</div></div></div>`;
+ const lines=a=>a&&a.length?a.map(x=>`<div>${x}</div>`).join(""):"<div>없음</div>";
+ D.pf.forEach(p=>{const r=p.q&&p.avg?(p.now/p.avg-1)*100:0;
+  const chk=p.check==="일치"?"ok":(p.check==="직접 주문"?"warn":"late");
+  h+=`<div class="card ${p.check==="직접 주문"?"manual":""}"><div class="top"><div><span class="nm">${p.n}</span><span class="pill ${p.half=="후반전"?"late":""}">${p.half}</span><span class="pill ${chk}">${p.acct} · ${p.check}</span></div>
+  <span class="pn ${r>=0?"up":"dn"}">${p.q?(r>=0?"+":"")+r.toFixed(1)+"%":"-"}</span></div>
+  <div class="bar"><div class="fill" style="width:${Math.min(p.prog,100)}%"></div><div class="half"></div></div>
+  <div class="meta"><span>${p.t} ${p.ver} · ${p.prog}% · T ${p.T}/${p.div}</span><span>평단 $${p.avg} → $${p.now} · ${p.q}주</span></div>
+  <div class="meta"><span>시드 ${$0(p.seed)} (${won(p.seed)})</span><span>매수 ${$0(p.used)} (${won(p.used)})</span></div>
+  <div class="ord"><div class="buy"><div class="t">매수</div>${lines(p.buy)}${p.crash?`<div class="crash">폭락대비 각 1주<br>${p.crash}</div>`:""}</div>
+  <div class="sell"><div class="t">매도</div>${lines(p.sell)}</div></div></div>`;});
+ if(v){const r=(v.now/v.avg-1)*100;
+  h+=`<div class="card"><div class="top"><div><span class="nm">${v.n}</span><span class="pill">${v.cycle}</span><span class="pill ok">${v.acct}</span></div><span class="pn ${r>=0?"up":"dn"}">${r>=0?"+":""}${r.toFixed(1)}%</span></div>
+  <div class="meta" style="margin-top:6px"><span>TQQQ VR · 평단 $${v.avg} → $${v.now} · ${v.q}주</span><span>Pool ${$0(v.pool)}</span></div>
+  <div class="meta"><span>매수 ${$0(v.avg*v.q)} (${won(v.avg*v.q)})</span><span>${v.note||""}</span></div></div>`;}
+ if(D.foot&&D.foot.length) h+=`<div class="ft">${D.foot.join("<br>")}</div>`;
+ return h;}
+function fills(D){
+ if(!D) return '<div class="empty">체결 기록 없음</div>';
+ const R=D.rate, won=x=>"약 "+Math.round(Math.abs(x)*R/10000).toLocaleString("ko-KR")+"만 원";
+ let bA=0,sA=0,bN=0,sN=0; D.pf.forEach(p=>p.fills.forEach(f=>{const a=f.price*f.qty;if(f.side=="buy"){bA+=a;bN+=f.qty}else{sA+=a;sN+=f.qty}}));
+ const ok=D.pf.filter(p=>p.check=="일치").length, cmp=D.pf.filter(p=>p.check!="비교 안 함").length;
+ let h=`<div class="sub"><b>${D.day} 미국장 체결</b><span class="mf">환율 ${R.toLocaleString()}원</span></div>
+ <div class="sum"><div><div class="mf">매수</div><div class="sv buyc">${$0(bA)}</div><div class="mf">${bN}주 · ${won(bA)}</div></div>
+ <div><div class="mf">매도</div><div class="sv sellc">${$0(sA)}</div><div class="mf">${sN}주 · ${won(sA)}</div></div>
+ <div><div class="mf">잔고 대조</div><div class="sv">${ok} / ${cmp}</div><div class="mf">${ok==cmp?"모두 일치":"불일치 있음"}</div></div></div>`;
+ const box=(p,side)=>{const f=p.fills.filter(x=>x.side==side),q=f.reduce((a,x)=>a+x.qty,0),amt=f.reduce((a,x)=>a+x.qty*x.price,0);
+  return {q,sub:q?`@${$2(Math.round(amt/q*100)/100)} · ${$0(amt)}`:""};};
+ D.pf.forEach(p=>{const b=box(p,"buy"),s=box(p,"sell");
+  const cls=p.check=="일치"?"ok":(p.check=="비교 안 함"?"":"bad");
+  const prev=p.avgBefore?(p.avgBefore!=p.avg?`전 ${$2(p.avgBefore)}`:"변동 없음"):"첫 매수";
+  const so=s.q&&!b.q, m=so?s:b;
+  const sub=p.note?"확인 안 됨":(!b.q&&!s.q?"체결 없음":(b.q&&s.q?`매도 ${s.q}주 ${s.sub}`:m.sub));
+  h+=`<div class="card"><div class="top"><div><span class="nm">${p.n}</span><span class="pill">${p.t} · ${p.acct}</span><span class="pill ${cls}">${p.check}</span></div></div>
+  <div class="st"><div><span class="mf">평단</span><b>${p.avg?$2(p.avg):"-"}</b><span class="mf">${prev}</span></div>
+  <div class="${so?"s":(b.q?"b":"")}"><span class="mf">${so?"매도":"매수"}</span><b class="${so?"sellc":(b.q?"buyc":"")}">${p.note?"-":m.q+"주"}</b><span class="mf">${sub}</span></div>
+  <div><span class="mf">보유</span><b>${p.after}주</b><span class="mf">전 ${p.before}주</span></div></div></div>`;});
+ if(D.foot&&D.foot.length) h+=`<div class="ft">${D.foot.join("<br>")}</div>`;
+ return h;}
+fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(d=>{
+ document.getElementById("upd").textContent="업데이트 "+d.updated;
+ document.getElementById("p1").innerHTML=order(d.order);
+ document.getElementById("p2").innerHTML=fills(d.fill);
+ const hr=new Date().getHours(); show((hr>=6&&hr<17)?2:1);
+}).catch(e=>{document.getElementById("upd").textContent="불러오기 실패";});
+</script></body></html>
