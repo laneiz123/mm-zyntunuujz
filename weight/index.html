@@ -85,8 +85,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
   <div id="form">
     <label>운동</label><input type="text" id="fEx" list="exList" placeholder="예: 체스트프레스" oninput="exChanged()"><datalist id="exList"></datalist>
     <div class="qex" id="qex"></div>
-    <label>부위</label><div class="pt" id="pt"></div>
-    <div class="row2">
+        <div class="row2">
       <div><label>무게(kg)</label><div class="step"><button onclick="bump('fW',-2.5)">−</button><input type="number" inputmode="decimal" id="fW" step="0.5"><button onclick="bump('fW',2.5)">+</button></div></div>
       <div><label>횟수</label><div class="step"><button onclick="bump('fR',-1)">−</button><input type="number" inputmode="numeric" id="fR"><button onclick="bump('fR',1)">+</button></div></div>
     </div>
@@ -135,11 +134,19 @@ function setupForm(){
   const exs=[];[...R].reverse().forEach(x=>{if(!exs.includes(x.e))exs.push(x.e)});
   document.getElementById('exList').innerHTML=exs.map(e=>`<option value="${e}">`).join('');
   document.getElementById('qex').innerHTML=exs.slice(0,6).map(e=>`<button onclick="pickEx('${e.replace(/'/g,"\\'")}')">${e}</button>`).join('');
-  drawParts();
-}
-function drawParts(){document.getElementById('pt').innerHTML=PARTS.map(p=>`<button class="${p===PART?'on':''}" onclick="PART='${p}';drawParts()">${p}</button>`).join('')}
+  }
+const PMAP=[
+ ['복근',['옆구리','복근','크런치','플랭크','레그레이즈','레그 레이즈','싯업','윗몸','러시안','사이드 벤드','사이드벤드','코어','행잉','앱','ab']],
+ ['유산소',['러닝','런닝','트레드밀','사이클','자전거','천국의','스텝밀','계단','로잉','줄넘기','걷기','유산소','버피']],
+ ['어깨',['숄더','오버헤드','밀리터리','레터럴','레이즈','페이스풀','리어델트','리어 델트','어깨','슈러그','업라이트']],
+ ['팔',['컬','바이셉','이두','삼두','트라이셉','푸시다운','푸쉬다운','킥백','스컬','딥스','해머','프리처','암']],
+ ['하체',['스쿼트','레그','런지','데드','힙','카프','종아리','하체','브이스쿼트','핵','스모','굿모닝','글ute','글루트','어덕','어브덕','이너','아웃','불가리안','스텝업']],
+ ['등',['랫','풀다운','풀업','턱걸이','로우','로잉머신','등','백','친업','풀오버','하이로우','티바','t바']],
+ ['가슴',['벤치','체스트','플라이','펙덱','가슴','푸시업','푸쉬업','팔굽혀','인클라인','디클라인','크로스오버','딥']]
+];
+function guessPart(e){const last=[...R].reverse().find(x=>x.e===e&&x.p);if(last)return last.p;const k=e.toLowerCase().replace(/\s+/g,'');for(const [p,ws] of PMAP){if(ws.some(w=>k.includes(w.toLowerCase().replace(/\s+/g,''))))return p}return '기타'}
 function pickEx(e){document.getElementById('fEx').value=e;exChanged()}
-function exChanged(){const e=document.getElementById('fEx').value.trim();const last=[...R].reverse().find(x=>x.e===e);if(last){PART=last.p;drawParts();document.getElementById('fW').value=last.w;if(last.r!==null)document.getElementById('fR').value=last.r}}
+function exChanged(){const e=document.getElementById('fEx').value.trim();const last=[...R].reverse().find(x=>x.e===e);if(last){document.getElementById('fW').value=last.w;if(last.r!==null)document.getElementById('fR').value=last.r}}
 function bump(id,d){const el=document.getElementById(id);let v=parseFloat(el.value)||0;v=Math.max(0,Math.round((v+d)*10)/10);el.value=v}
 function savePin(){const v=document.getElementById('pin').value.trim();if(!/^\d{6}$/.test(v)){alert('숫자 6자리를 넣어주세요');return}localStorage.setItem('wpin',v);setupForm()}
 function resetPin(){localStorage.removeItem('wpin');document.getElementById('pin').value='';setupForm()}
@@ -149,7 +156,7 @@ async function addSet(){
   const e=document.getElementById('fEx').value.trim(),w=document.getElementById('fW').value,rr=document.getElementById('fR').value,m=document.getElementById('fM').value.trim(),d=document.getElementById('fD').value||todayStr();
   if(!e){toast('운동 이름을 넣어주세요',1);return}if(w===''){toast('무게를 넣어주세요',1);return}
   const btn=document.getElementById('goBtn');btn.disabled=true;btn.textContent='저장 중…';
-  try{const j=await post({action:'add',d,p:PART,e,w:+w,r:rr===''?null:+rr,m});
+  try{const j=await post({action:'add',d,p:guessPart(e),e,w:+w,r:rr===''?null:+rr,m});
     if(!j.ok){toast(j.error==='pin'?'비밀번호가 틀렸어요. 다시 넣어주세요':'저장 실패: '+j.error,1);if(j.error==='pin')resetPin();}
     else{R=j.rows.map(norm);SEL=d;stamp();render();toast(`저장됨: ${e} ${j.set}세트 · ${w}kg × ${rr===''?'?':rr}`);document.getElementById('fM').value='';}
   }catch(err){toast('저장 실패. 인터넷 연결을 확인해 주세요',1)}
