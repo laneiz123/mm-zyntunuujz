@@ -93,7 +93,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
     <label>날짜</label><input type="date" id="fD">
     <button class="go" id="goBtn" onclick="addSet()">세트 추가</button>
     <div class="toast" id="toast"></div>
-    <div class="sub2"><button class="lnk" onclick="undo()">마지막 세트 지우기</button><button class="lnk" onclick="resetPin()">비밀번호 다시 넣기</button></div>
+    <div class="sub2"><button class="lnk" onclick="undo()">마지막 세트 지우기</button></div>
   </div>
 </div>
 <div class="chips" id="chips"></div>
@@ -113,6 +113,7 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
 function todayStr(){const d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10)}
 function dlabel(s){const t=todayStr();const y=new Date(Date.parse(t)-864e5).toISOString().slice(0,10);const base=`${+s.slice(5,7)}/${+s.slice(8,10)}(${DOW[new Date(s+'T12:00:00').getDay()]})`;return s===t?'오늘 '+base:s===y?'어제 '+base:base}
 const API='https://script.google.com/macros/s/AKfycbxYY0Y5B3rIaMGko2g8D4gzVSjYXYOfmMbKdluJY4cf7N3NqcFolKPfd3DIW5qgctV5/exec';
+const WPIN='724711';
 const PARTS=['가슴','등','어깨','하체','팔','복근','유산소','기타'];
 function norm(x){return{d:String(x.d).slice(0,10),p:x.p||'',e:x.e,s:+x.s||0,w:+x.w||0,r:(x.r===null||x.r==='')?null:+x.r,v:+x.v||0,m:x.m||''}}
 function stamp(){const now=new Date();document.getElementById('upd').textContent=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 기준 · 총 ${R.length}세트`}
@@ -129,7 +130,7 @@ async function load(){
 }
 let PART='';
 function setupForm(){
-  const pin=localStorage.getItem('wpin');document.getElementById('pinBox').style.display=pin?'none':'block';document.getElementById('form').style.display=pin?'block':'none';
+  const pin=WPIN;document.getElementById('pinBox').style.display=pin?'none':'block';document.getElementById('form').style.display=pin?'block':'none';
   const fd=document.getElementById('fD');if(!fd.value)fd.value=todayStr();
   const exs=[];[...R].reverse().forEach(x=>{if(!exs.includes(x.e))exs.push(x.e)});
   document.getElementById('exList').innerHTML=exs.map(e=>`<option value="${e}">`).join('');
@@ -150,14 +151,14 @@ function exChanged(){const e=document.getElementById('fEx').value.trim();const l
 function bump(id,d){const el=document.getElementById(id);let v=parseFloat(el.value)||0;v=Math.max(0,Math.round((v+d)*10)/10);el.value=v}
 function savePin(){const v=document.getElementById('pin').value.trim();if(!/^\d{6}$/.test(v)){alert('숫자 6자리를 넣어주세요');return}localStorage.setItem('wpin',v);setupForm()}
 function resetPin(){localStorage.removeItem('wpin');document.getElementById('pin').value='';setupForm()}
-async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:localStorage.getItem('wpin')},body))});return r.json()}
+async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:WPIN},body))});return r.json()}
 function toast(t,bad){const el=document.getElementById('toast');el.style.color=bad?'#ff8a8a':'';el.textContent=t}
 async function addSet(){
   const e=document.getElementById('fEx').value.trim(),w=document.getElementById('fW').value,rr=document.getElementById('fR').value,m=document.getElementById('fM').value.trim(),d=document.getElementById('fD').value||todayStr();
   if(!e){toast('운동 이름을 넣어주세요',1);return}if(w===''){toast('무게를 넣어주세요',1);return}
   const btn=document.getElementById('goBtn');btn.disabled=true;btn.textContent='저장 중…';
   try{const j=await post({action:'add',d,p:guessPart(e),e,w:+w,r:rr===''?null:+rr,m});
-    if(!j.ok){toast(j.error==='pin'?'비밀번호가 틀렸어요. 다시 넣어주세요':'저장 실패: '+j.error,1);if(j.error==='pin')resetPin();}
+    if(!j.ok){toast(j.error==='pin'?'비밀번호가 틀렸어요. 다시 넣어주세요':'저장 실패: '+j.error,1);}
     else{R=j.rows.map(norm);SEL=d;stamp();render();toast(`저장됨: ${e} ${j.set}세트 · ${w}kg × ${rr===''?'?':rr}`);document.getElementById('fM').value='';}
   }catch(err){toast('저장 실패. 인터넷 연결을 확인해 주세요',1)}
   btn.disabled=false;btn.textContent='세트 추가';
