@@ -56,6 +56,22 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 .cal .d.today{outline:1.5px solid var(--tx)}
 .err{color:#ff8a8a;font-size:13px}
 .foot{color:var(--sub);font-size:11px;text-align:center;margin-top:14px}
+
+.in label{display:block;font-size:12px;color:var(--sub);margin:10px 0 5px}
+.in input[type=text],.in input[type=date],.in input[type=password],.in input[type=number]{width:100%;background:#11141a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+.qex{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.qex button,.pt button{background:#11141a;border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:5px 11px;font-size:13px}
+.pt{display:flex;gap:6px;flex-wrap:wrap}
+.pt button.on{background:var(--acc2);border-color:var(--acc2);color:var(--bg);font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{flex:0 0 40px;height:44px;border-radius:10px;background:#11141a;border:1px solid var(--line);color:var(--tx);font-size:20px}
+.step input{text-align:center;font-size:20px!important;font-weight:800;padding:8px 4px!important}
+.go{width:100%;margin-top:14px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800}
+.go:disabled{opacity:.5}
+.sub2{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.lnk{background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline}
+.toast{margin-top:10px;font-size:14px;color:var(--acc2);min-height:20px}
 </style>
 </head>
 <body>
@@ -63,13 +79,31 @@ th{color:var(--sub);font-weight:600;font-size:12px}
   <div><h1>웨이트 기록</h1><div class="upd" id="upd">불러오는 중…</div></div>
   <button class="rf" onclick="load()">새로고침</button>
 </header>
+<div class="card in" id="inCard">
+  <div class="ttl">기록하기</div>
+  <div id="pinBox" style="display:none"><label>처음 한 번만 비밀번호(숫자 6자리)를 넣어주세요</label><input type="password" inputmode="numeric" id="pin"><button class="go" onclick="savePin()">확인</button></div>
+  <div id="form">
+    <label>운동</label><input type="text" id="fEx" list="exList" placeholder="예: 체스트프레스" oninput="exChanged()"><datalist id="exList"></datalist>
+    <div class="qex" id="qex"></div>
+    <label>부위</label><div class="pt" id="pt"></div>
+    <div class="row2">
+      <div><label>무게(kg)</label><div class="step"><button onclick="bump('fW',-2.5)">−</button><input type="number" inputmode="decimal" id="fW" step="0.5"><button onclick="bump('fW',2.5)">+</button></div></div>
+      <div><label>횟수</label><div class="step"><button onclick="bump('fR',-1)">−</button><input type="number" inputmode="numeric" id="fR"><button onclick="bump('fR',1)">+</button></div></div>
+    </div>
+    <label>메모 (안 써도 돼요)</label><input type="text" id="fM">
+    <label>날짜</label><input type="date" id="fD">
+    <button class="go" id="goBtn" onclick="addSet()">세트 추가</button>
+    <div class="toast" id="toast"></div>
+    <div class="sub2"><button class="lnk" onclick="undo()">마지막 세트 지우기</button><button class="lnk" onclick="resetPin()">비밀번호 다시 넣기</button></div>
+  </div>
+</div>
 <div class="chips" id="chips"></div>
 <div id="day"></div>
 <div class="card"><div class="ttl">최근 7일 부위별 세트</div><div id="parts"></div></div>
 <div class="card"><div class="ttl" id="calT">이번 달 운동한 날</div><div class="cal" id="cal"></div></div>
 <div class="card"><div class="ttl">운동별 변화</div><select id="exSel" onchange="drawTrend()"></select><div id="trend"></div></div>
 <div class="card"><div class="ttl">운동별 최고 기록</div><div id="best"></div></div>
-<div class="foot">구글 시트 '웨이트 기록표'에서 자동으로 불러와요. 기록 후 반영까지 최대 5분쯤 걸릴 수 있어요.</div>
+<div class="foot">여기서 넣은 기록은 구글 시트 '웨이트 기록표'에 바로 저장돼요.</div>
 <script>
 const CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vQZMES_LiY7lw1Y6lAwFtwdPZcX9O3YaEGLLx_4A_1FR1sAheScpZqQK6yx3ruX1m0hkm35avWCwo7B/pub?gid=0&single=true&output=csv';
 let R=[],SEL=null;
@@ -79,22 +113,58 @@ const DOW=['일','월','화','수','목','금','토'];
 function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);out.push(row)}return out}
 function todayStr(){const d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10)}
 function dlabel(s){const t=todayStr();const y=new Date(Date.parse(t)-864e5).toISOString().slice(0,10);const base=`${+s.slice(5,7)}/${+s.slice(8,10)}(${DOW[new Date(s+'T12:00:00').getDay()]})`;return s===t?'오늘 '+base:s===y?'어제 '+base:base}
+const API='https://script.google.com/macros/s/AKfycbxYY0Y5B3rIaMGko2g8D4gzVSjYXYOfmMbKdluJY4cf7N3NqcFolKPfd3DIW5qgctV5/exec';
+const PARTS=['가슴','등','어깨','하체','팔','복근','유산소','기타'];
+function norm(x){return{d:String(x.d).slice(0,10),p:x.p||'',e:x.e,s:+x.s||0,w:+x.w||0,r:(x.r===null||x.r==='')?null:+x.r,v:+x.v||0,m:x.m||''}}
+function stamp(){const now=new Date();document.getElementById('upd').textContent=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 기준 · 총 ${R.length}세트`}
 async function load(){
   document.getElementById('upd').textContent='불러오는 중…';
   try{
-    const r=await fetch(CSV+'&t='+Date.now(),{cache:'no-store'});
-    const rows=parseCSV(await r.text()).slice(1);
-    R=rows.filter(x=>x[0]&&x[2]).map(x=>({d:x[0].trim(),p:x[1].trim(),e:x[2].trim(),s:+x[3]||0,w:parseFloat(x[4])||0,r:x[5]===''?null:(parseFloat(x[5])||0),v:parseFloat(x[6])||0,m:(x[8]||'').trim()}));
-    const now=new Date();
-    document.getElementById('upd').textContent=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 기준 · 총 ${R.length}세트`;
-    render();
-  }catch(e){document.getElementById('upd').innerHTML='<span class="err">불러오기 실패. 새로고침을 눌러주세요.</span>'}
+    const r=await fetch(API+'?t='+Date.now());const j=await r.json();if(!j.ok)throw 0;
+    R=j.rows.map(norm);stamp();render();
+  }catch(e){
+    try{const r=await fetch(CSV+'&t='+Date.now(),{cache:'no-store'});const rows=parseCSV(await r.text()).slice(1);
+      R=rows.filter(x=>x[0]&&x[2]).map(x=>norm({d:x[0].trim(),p:x[1].trim(),e:x[2].trim(),s:x[3],w:x[4],r:x[5],v:x[6],m:(x[8]||'').trim()}));stamp();render();
+    }catch(e2){document.getElementById('upd').innerHTML='<span class="err">불러오기 실패. 새로고침을 눌러주세요.</span>'}
+  }
+}
+let PART='';
+function setupForm(){
+  const pin=localStorage.getItem('wpin');document.getElementById('pinBox').style.display=pin?'none':'block';document.getElementById('form').style.display=pin?'block':'none';
+  const fd=document.getElementById('fD');if(!fd.value)fd.value=todayStr();
+  const exs=[];[...R].reverse().forEach(x=>{if(!exs.includes(x.e))exs.push(x.e)});
+  document.getElementById('exList').innerHTML=exs.map(e=>`<option value="${e}">`).join('');
+  document.getElementById('qex').innerHTML=exs.slice(0,6).map(e=>`<button onclick="pickEx('${e.replace(/'/g,"\\'")}')">${e}</button>`).join('');
+  drawParts();
+}
+function drawParts(){document.getElementById('pt').innerHTML=PARTS.map(p=>`<button class="${p===PART?'on':''}" onclick="PART='${p}';drawParts()">${p}</button>`).join('')}
+function pickEx(e){document.getElementById('fEx').value=e;exChanged()}
+function exChanged(){const e=document.getElementById('fEx').value.trim();const last=[...R].reverse().find(x=>x.e===e);if(last){PART=last.p;drawParts();document.getElementById('fW').value=last.w;if(last.r!==null)document.getElementById('fR').value=last.r}}
+function bump(id,d){const el=document.getElementById(id);let v=parseFloat(el.value)||0;v=Math.max(0,Math.round((v+d)*10)/10);el.value=v}
+function savePin(){const v=document.getElementById('pin').value.trim();if(!/^\d{6}$/.test(v)){alert('숫자 6자리를 넣어주세요');return}localStorage.setItem('wpin',v);setupForm()}
+function resetPin(){localStorage.removeItem('wpin');document.getElementById('pin').value='';setupForm()}
+async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:localStorage.getItem('wpin')},body))});return r.json()}
+function toast(t,bad){const el=document.getElementById('toast');el.style.color=bad?'#ff8a8a':'';el.textContent=t}
+async function addSet(){
+  const e=document.getElementById('fEx').value.trim(),w=document.getElementById('fW').value,rr=document.getElementById('fR').value,m=document.getElementById('fM').value.trim(),d=document.getElementById('fD').value||todayStr();
+  if(!e){toast('운동 이름을 넣어주세요',1);return}if(w===''){toast('무게를 넣어주세요',1);return}
+  const btn=document.getElementById('goBtn');btn.disabled=true;btn.textContent='저장 중…';
+  try{const j=await post({action:'add',d,p:PART,e,w:+w,r:rr===''?null:+rr,m});
+    if(!j.ok){toast(j.error==='pin'?'비밀번호가 틀렸어요. 다시 넣어주세요':'저장 실패: '+j.error,1);if(j.error==='pin')resetPin();}
+    else{R=j.rows.map(norm);SEL=d;stamp();render();toast(`저장됨: ${e} ${j.set}세트 · ${w}kg × ${rr===''?'?':rr}`);document.getElementById('fM').value='';}
+  }catch(err){toast('저장 실패. 인터넷 연결을 확인해 주세요',1)}
+  btn.disabled=false;btn.textContent='세트 추가';
+}
+async function undo(){
+  const last=R[R.length-1];if(!last)return;
+  if(!confirm(`마지막 기록을 지울까요?\n${last.d} ${last.e} ${last.s}세트 ${last.w}kg × ${last.r===null?'?':last.r}`))return;
+  try{const j=await post({action:'undo'});if(j.ok){R=j.rows.map(norm);stamp();render();toast('마지막 세트를 지웠어요')}else toast('지우기 실패: '+j.error,1)}catch(e){toast('지우기 실패',1)}
 }
 function render(){
   const dates=[...new Set(R.map(x=>x.d))].sort().reverse();
   if(!SEL||!dates.includes(SEL))SEL=dates[0];
   document.getElementById('chips').innerHTML=dates.slice(0,30).map(d=>`<button class="chip ${d===SEL?'on':''}" onclick="SEL='${d}';render()">${dlabel(d)}</button>`).join('');
-  renderDay();renderParts();renderCal();renderBest();
+  renderDay();renderParts();renderCal();renderBest();setupForm();
   const exs=[...new Set(R.map(x=>x.e))];const s=document.getElementById('exSel');const cur=s.value;
   s.innerHTML=exs.map(e=>`<option ${e===cur?'selected':''}>${e}</option>`).join('');drawTrend();
 }
