@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f1115">
+<title>웨이트 기록</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--tx:#eef0f4;--sub:#8b92a1;--acc:#ff6b3d;--acc2:#3dd6a8;--blue:#5aa9ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif;font-size:15px;line-height:1.45;padding:16px 14px 40px;max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+h1{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.upd{color:var(--sub);font-size:12px}
+button.rf{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--sub);border-radius:999px;padding:6px 13px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ttl{font-size:13px;color:var(--sub);margin-bottom:8px;font-weight:600}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big div{background:#11141a;border-radius:12px;padding:10px 6px;text-align:center}
+.big b{display:block;font-size:20px;font-weight:800}
+.big span{font-size:11px;color:var(--sub)}
+.ex{border-top:1px solid var(--line);padding:12px 0 4px}
+.ex:first-of-type{border-top:0;padding-top:2px}
+.exh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.exn{font-weight:800;font-size:16px}
+.tag{font-size:11px;color:var(--bg);background:var(--acc2);border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700;vertical-align:2px}
+.pr{font-size:11px;color:#fff;background:var(--acc);border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:700;vertical-align:2px}
+.exv{color:var(--sub);font-size:12px;white-space:nowrap}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.set{background:#11141a;border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:13px}
+.set i{font-style:normal;color:var(--sub);font-size:11px;margin-right:3px}
+.set.best{border-color:var(--acc);color:#fff}
+.note{color:var(--sub);font-size:12px;margin-top:6px}
+.bar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.bar .l{width:44px;color:var(--sub)}
+.bar .t{flex:1;height:10px;background:#11141a;border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.bar .v{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+select{width:100%;background:#11141a;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:15px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:6px}
+.leg b{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:600;font-size:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:11px}
+.cal .h{color:var(--sub)}
+.cal .d{aspect-ratio:1;border-radius:8px;background:#11141a;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.cal .d.on{background:var(--acc);color:#fff;font-weight:700}
+.cal .d.today{outline:1.5px solid var(--tx)}
+.err{color:#ff8a8a;font-size:13px}
+.foot{color:var(--sub);font-size:11px;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>웨이트 기록</h1><div class="upd" id="upd">불러오는 중…</div></div>
+  <button class="rf" onclick="load()">새로고침</button>
+</header>
+<div class="chips" id="chips"></div>
+<div id="day"></div>
+<div class="card"><div class="ttl">최근 7일 부위별 세트</div><div id="parts"></div></div>
+<div class="card"><div class="ttl" id="calT">이번 달 운동한 날</div><div class="cal" id="cal"></div></div>
+<div class="card"><div class="ttl">운동별 변화</div><select id="exSel" onchange="drawTrend()"></select><div id="trend"></div></div>
+<div class="card"><div class="ttl">운동별 최고 기록</div><div id="best"></div></div>
+<div class="foot">구글 시트 '웨이트 기록표'에서 자동으로 불러와요. 기록 후 반영까지 최대 5분쯤 걸릴 수 있어요.</div>
+<script>
+const CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vQZMES_LiY7lw1Y6lAwFtwdPZcX9O3YaEGLLx_4A_1FR1sAheScpZqQK6yx3ruX1m0hkm35avWCwo7B/pub?gid=0&single=true&output=csv';
+let R=[],SEL=null;
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const kg=n=>(Math.round(n*10)/10).toString();
+const DOW=['일','월','화','수','목','금','토'];
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);out.push(row)}return out}
+function todayStr(){const d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10)}
+function dlabel(s){const t=todayStr();const y=new Date(Date.parse(t)-864e5).toISOString().slice(0,10);const base=`${+s.slice(5,7)}/${+s.slice(8,10)}(${DOW[new Date(s+'T12:00:00').getDay()]})`;return s===t?'오늘 '+base:s===y?'어제 '+base:base}
+async function load(){
+  document.getElementById('upd').textContent='불러오는 중…';
+  try{
+    const r=await fetch(CSV+'&t='+Date.now(),{cache:'no-store'});
+    const rows=parseCSV(await r.text()).slice(1);
+    R=rows.filter(x=>x[0]&&x[2]).map(x=>({d:x[0].trim(),p:x[1].trim(),e:x[2].trim(),s:+x[3]||0,w:parseFloat(x[4])||0,r:x[5]===''?null:(parseFloat(x[5])||0),v:parseFloat(x[6])||0,m:(x[8]||'').trim()}));
+    const now=new Date();
+    document.getElementById('upd').textContent=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 기준 · 총 ${R.length}세트`;
+    render();
+  }catch(e){document.getElementById('upd').innerHTML='<span class="err">불러오기 실패. 새로고침을 눌러주세요.</span>'}
+}
+function render(){
+  const dates=[...new Set(R.map(x=>x.d))].sort().reverse();
+  if(!SEL||!dates.includes(SEL))SEL=dates[0];
+  document.getElementById('chips').innerHTML=dates.slice(0,30).map(d=>`<button class="chip ${d===SEL?'on':''}" onclick="SEL='${d}';render()">${dlabel(d)}</button>`).join('');
+  renderDay();renderParts();renderCal();renderBest();
+  const exs=[...new Set(R.map(x=>x.e))];const s=document.getElementById('exSel');const cur=s.value;
+  s.innerHTML=exs.map(e=>`<option ${e===cur?'selected':''}>${e}</option>`).join('');drawTrend();
+}
+function renderDay(){
+  const rows=R.filter(x=>x.d===SEL);const el=document.getElementById('day');
+  if(!rows.length){el.innerHTML='<div class="card">아직 기록이 없어요.</div>';return}
+  const vol=rows.reduce((a,b)=>a+b.v,0);const exs=[...new Set(rows.map(x=>x.e))];
+  let h=`<div class="card"><div class="ttl">${dlabel(SEL)} 운동</div><div class="big"><div><b>${rows.length}</b><span>세트</span></div><div><b>${exs.length}</b><span>운동</span></div><div><b>${fmt(vol)}</b><span>볼륨(kg)</span></div></div></div><div class="card">`;
+  for(const e of exs){
+    const s=rows.filter(x=>x.e===e);const ev=s.reduce((a,b)=>a+b.v,0);const mx=Math.max(...s.map(x=>x.w));
+    const prev=R.filter(x=>x.e===e&&x.d<SEL);const pmx=prev.length?Math.max(...prev.map(x=>x.w)):null;
+    const pr=pmx!==null&&mx>pmx;const first=pmx===null;
+    const bi=s.reduce((bi,x,i)=>x.w*(1+(x.r||0)/30)>s[bi].w*(1+(s[bi].r||0)/30)?i:bi,0);
+    const notes=[...new Set(s.map(x=>x.m).filter(Boolean))];
+    h+=`<div class="ex"><div class="exh"><div class="exn">${e}<span class="tag">${s[0].p}</span>${pr?'<span class="pr">최고 갱신</span>':''}</div><div class="exv">${s.length}세트 · ${fmt(ev)}kg</div></div>
+    <div class="sets">${s.map((x,i)=>`<span class="set ${i===bi?'best':''}"><i>${i+1}</i>${kg(x.w)}kg × ${x.r===null?'?':x.r}</span>`).join('')}</div>
+    ${pmx!==null?`<div class="note">지난 최고 무게 ${kg(pmx)}kg</div>`:first?'<div class="note">첫 기록</div>':''}
+    ${notes.length?`<div class="note">메모: ${notes.join(', ')}</div>`:''}</div>`;
+  }
+  el.innerHTML=h+'</div>';
+}
+function renderParts(){
+  const t=Date.parse(todayStr());const rows=R.filter(x=>Date.parse(x.d)>=t-6*864e5);
+  const m={};rows.forEach(x=>{m[x.p]=(m[x.p]||0)+1});const arr=Object.entries(m).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...arr.map(a=>a[1]));
+  document.getElementById('parts').innerHTML=arr.length?arr.map(([p,n])=>`<div class="bar"><span class="l">${p}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><span class="v">${n}세트</span></div>`).join(''):'<div class="note">최근 7일 기록이 없어요.</div>';
+}
+function renderCal(){
+  const t=todayStr();const y=+t.slice(0,4),mo=+t.slice(5,7);const days=new Set(R.map(x=>x.d));
+  const first=new Date(y,mo-1,1).getDay();const n=new Date(y,mo,0).getDate();let cnt=0;
+  let h=DOW.map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(first);
+  for(let i=1;i<=n;i++){const ds=`${y}-${String(mo).padStart(2,'0')}-${String(i).padStart(2,'0')}`;const on=days.has(ds);if(on)cnt++;h+=`<div class="d ${on?'on':''} ${ds===t?'today':''}">${i}</div>`}
+  document.getElementById('cal').innerHTML=h;document.getElementById('calT').textContent=`${mo}월 운동한 날 · ${cnt}일`;
+}
+function renderBest(){
+  const exs=[...new Set(R.map(x=>x.e))];
+  const rows=exs.map(e=>{const s=R.filter(x=>x.e===e);return{e,w:Math.max(...s.map(x=>x.w)),rm:Math.max(...s.map(x=>x.w*(1+(x.r||0)/30))),v:s.reduce((a,b)=>a+b.v,0),last:s.map(x=>x.d).sort().pop()}});
+  document.getElementById('best').innerHTML=`<table><tr><th>운동</th><th>최고</th><th>1RM</th><th>누적볼륨</th></tr>${rows.map(r=>`<tr><td>${r.e}</td><td>${kg(r.w)}</td><td>${kg(r.rm)}</td><td>${fmt(r.v)}</td></tr>`).join('')}</table><div class="note">무게 단위 kg · 1RM은 한 번에 들 수 있는 최대 무게 추정치</div>`;
+}
+function drawTrend(){
+  const e=document.getElementById('exSel').value;const el=document.getElementById('trend');if(!e){el.innerHTML='';return}
+  const ds=[...new Set(R.filter(x=>x.e===e).map(x=>x.d))].sort();
+  const pts=ds.map(d=>{const s=R.filter(x=>x.e===e&&x.d===d);return{d,w:Math.max(...s.map(x=>x.w)),rm:Math.max(...s.map(x=>x.w*(1+(x.r||0)/30))),v:s.reduce((a,b)=>a+b.v,0)}});
+  if(pts.length<2){const p=pts[0];el.innerHTML=`<div class="note">기록이 하루치라 그래프는 다음 운동부터 그려져요.<br>${dlabel(p.d)}: 최고 ${kg(p.w)}kg · 예상 1RM ${kg(p.rm)}kg · 볼륨 ${fmt(p.v)}kg</div>`;return}
+  const W=340,H=170,L=34,B=24,T=10,Rr=8;const all=pts.flatMap(p=>[p.w,p.rm]);let mn=Math.min(...all),mx=Math.max(...all);const pad=(mx-mn)*.15||5;mn-=pad;mx+=pad;
+  const X=i=>L+(W-L-Rr)*i/(pts.length-1),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+  const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p[k])).join(' ')}"/>`+pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[k])}" r="3" fill="${c}"/>`).join('');
+  let g='';for(let j=0;j<=3;j++){const v=mn+(mx-mn)*j/3;g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262a33"/><text x="${L-5}" y="${Y(v)+4}" fill="#8b92a1" font-size="10" text-anchor="end">${Math.round(v)}</text>`}
+  const step=Math.ceil(pts.length/6);const xl=pts.map((p,i)=>i%step&&i!==pts.length-1?'':`<text x="${X(i)}" y="${H-6}" fill="#8b92a1" font-size="10" text-anchor="middle">${+p.d.slice(5,7)}/${+p.d.slice(8,10)}</text>`).join('');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}${line('rm','#5aa9ff')}${line('w','#ff6b3d')}${xl}</svg><div class="leg"><span><b style="background:#ff6b3d"></b>최고 무게</span><span><b style="background:#5aa9ff"></b>예상 1RM</span></div>`;
+}
+load();
+</script>
+</body>
+</html>
