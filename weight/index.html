@@ -72,6 +72,10 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 .sub2{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .lnk{background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline}
 .toast{margin-top:10px;font-size:14px;color:var(--acc2);min-height:20px}
+.tmr{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tmr span{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;min-width:56px;color:var(--sub)}
+.tmr span.run{color:var(--acc2)}.tmr span.done{color:#ff5a5a}
+.tmr button{background:#11141a;border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -89,7 +93,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
       <div><label>무게(kg)</label><div class="step"><button onclick="bump('fW',-2.5)">−</button><input type="number" inputmode="decimal" id="fW" step="0.5"><button onclick="bump('fW',2.5)">+</button></div></div>
       <div><label>횟수</label><div class="step"><button onclick="bump('fR',-1)">−</button><input type="number" inputmode="numeric" id="fR"><button onclick="bump('fR',1)">+</button></div></div>
     </div>
-    <label>메모 (안 써도 돼요)</label><input type="text" id="fM">
+    <div class="tmr"><span id="tmD" onclick="tmStop()">0:00</span><button onclick="tmGo(30)">30초</button><button onclick="tmGo(60)">1분</button></div>
     <label>날짜</label><input type="date" id="fD">
     <button class="go" id="goBtn" onclick="addSet()">세트 추가</button>
     <div class="toast" id="toast"></div>
@@ -138,6 +142,11 @@ function setupForm(){
   const qx=exs.slice(0,6);PRESET.forEach(x=>{if(!qx.includes(x[0]))qx.push(x[0])});
   document.getElementById('qex').innerHTML=qx.map(e=>`<button onclick="pickEx('${e.replace(/'/g,"\\'")}')">${e}</button>`).join('');
   }
+let TM=null,TMEND=0,ACX=null;
+function tmShow(sec,c){const d=document.getElementById('tmD');d.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');d.className=c||''}
+function beep(){try{if(!ACX)return;[0,0.35,0.7].forEach(t=>{const o=ACX.createOscillator(),g=ACX.createGain();o.frequency.value=880;o.connect(g);g.connect(ACX.destination);g.gain.setValueAtTime(0.3,ACX.currentTime+t);o.start(ACX.currentTime+t);o.stop(ACX.currentTime+t+0.2)})}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300])}
+function tmGo(n){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}clearInterval(TM);TMEND=Date.now()+n*1000;tmShow(n,'run');TM=setInterval(()=>{const left=Math.ceil((TMEND-Date.now())/1000);if(left<=0){clearInterval(TM);TM=null;tmShow(0,'done');beep()}else tmShow(left,'run')},250)}
+function tmStop(){clearInterval(TM);TM=null;tmShow(0)}
 const PRESET=[['케이블 스테이션','등']];
 const PMAP=[
  ['복근',['옆구리','복근','크런치','플랭크','레그레이즈','레그 레이즈','싯업','윗몸','러시안','사이드 벤드','사이드벤드','코어','행잉','앱','ab']],
@@ -157,12 +166,12 @@ function resetPin(){localStorage.removeItem('wpin');document.getElementById('pin
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:WPIN},body))});return r.json()}
 function toast(t,bad){const el=document.getElementById('toast');el.style.color=bad?'#ff8a8a':'';el.textContent=t}
 async function addSet(){
-  const e=document.getElementById('fEx').value.trim(),w=document.getElementById('fW').value,rr=document.getElementById('fR').value,m=document.getElementById('fM').value.trim(),d=document.getElementById('fD').value||todayStr();
+  const e=document.getElementById('fEx').value.trim(),w=document.getElementById('fW').value,rr=document.getElementById('fR').value,m='',d=document.getElementById('fD').value||todayStr();
   if(!e){toast('운동 이름을 넣어주세요',1);return}if(w===''){toast('무게를 넣어주세요',1);return}
   const btn=document.getElementById('goBtn');btn.disabled=true;btn.textContent='저장 중…';
   try{const j=await post({action:'add',d,p:guessPart(e),e,w:+w,r:rr===''?null:+rr,m});
     if(!j.ok){toast(j.error==='pin'?'비밀번호가 틀렸어요. 다시 넣어주세요':'저장 실패: '+j.error,1);}
-    else{R=j.rows.map(norm);SEL=d;stamp();render();toast(`저장됨: ${e} ${j.set}세트 · ${w}kg × ${rr===''?'?':rr}`);document.getElementById('fM').value='';}
+    else{R=j.rows.map(norm);SEL=d;stamp();render();toast(`저장됨: ${e} ${j.set}세트 · ${w}kg × ${rr===''?'?':rr}`);}
   }catch(err){toast('저장 실패. 인터넷 연결을 확인해 주세요',1)}
   btn.disabled=false;btn.textContent='세트 추가';
 }
