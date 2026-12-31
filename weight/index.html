@@ -72,7 +72,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 .sub2{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .lnk{background:none;border:0;color:var(--sub);font-size:13px;text-decoration:underline}
 .toast{margin-top:10px;font-size:14px;color:var(--acc2);min-height:20px}
-.tmr{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tmr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
 .tmr span{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;min-width:56px;color:var(--sub)}
 .tmr span.run{color:var(--acc2)}.tmr span.done{color:#ff5a5a}
 .tmr button{background:#11141a;border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:14px}
@@ -93,7 +93,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
       <div><label>무게(kg)</label><div class="step"><button onclick="bump('fW',-2.5)">−</button><input type="number" inputmode="decimal" id="fW" step="0.5"><button onclick="bump('fW',2.5)">+</button></div></div>
       <div><label>횟수</label><div class="step"><button onclick="bump('fR',-1)">−</button><input type="number" inputmode="numeric" id="fR"><button onclick="bump('fR',1)">+</button></div></div>
     </div>
-    <div class="tmr"><span id="tmD" onclick="tmStop()">0:00</span><button onclick="tmGo(30)">30초</button><button onclick="tmGo(60)">1분</button></div>
+    <div class="tmr"><span id="tmD">0:00</span><button onclick="tmGo(30)">30초</button><button onclick="tmGo(60)">1분</button><button id="tmP" onclick="tmPause()">정지</button><button onclick="tmStop()">리셋</button></div>
     <label>날짜</label><input type="date" id="fD">
     <button class="go" id="goBtn" onclick="addSet()">세트 추가</button>
     <div class="toast" id="toast"></div>
@@ -145,8 +145,11 @@ function setupForm(){
 let TM=null,TMEND=0,ACX=null;
 function tmShow(sec,c){const d=document.getElementById('tmD');d.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');d.className=c||''}
 function beep(){try{if(!ACX)return;[0,0.35,0.7].forEach(t=>{const o=ACX.createOscillator(),g=ACX.createGain();o.frequency.value=880;o.connect(g);g.connect(ACX.destination);g.gain.setValueAtTime(0.3,ACX.currentTime+t);o.start(ACX.currentTime+t);o.stop(ACX.currentTime+t+0.2)})}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300])}
-function tmGo(n){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}clearInterval(TM);TMEND=Date.now()+n*1000;tmShow(n,'run');TM=setInterval(()=>{const left=Math.ceil((TMEND-Date.now())/1000);if(left<=0){clearInterval(TM);TM=null;tmShow(0,'done');beep()}else tmShow(left,'run')},250)}
-function tmStop(){clearInterval(TM);TM=null;tmShow(0)}
+let TMLEFT=0;
+function tmRun(ms){clearInterval(TM);TMEND=Date.now()+ms;TMLEFT=0;document.getElementById('tmP').textContent='정지';tmShow(Math.ceil(ms/1000),'run');TM=setInterval(()=>{const left=Math.ceil((TMEND-Date.now())/1000);if(left<=0){clearInterval(TM);TM=null;tmShow(0,'done');beep()}else tmShow(left,'run')},250)}
+function tmGo(n){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}tmRun(n*1000)}
+function tmPause(){if(TM){clearInterval(TM);TM=null;TMLEFT=Math.max(0,TMEND-Date.now());tmShow(Math.ceil(TMLEFT/1000));document.getElementById('tmP').textContent='계속'}else if(TMLEFT>0){tmRun(TMLEFT)}}
+function tmStop(){clearInterval(TM);TM=null;TMLEFT=0;document.getElementById('tmP').textContent='정지';tmShow(0)}
 const PRESET=[['케이블 스테이션','등']];
 const PMAP=[
  ['복근',['옆구리','복근','크런치','플랭크','레그레이즈','레그 레이즈','싯업','윗몸','러시안','사이드 벤드','사이드벤드','코어','행잉','앱','ab']],
