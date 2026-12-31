@@ -54,6 +54,8 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 .cal .d{aspect-ratio:1;border-radius:8px;background:#11141a;display:flex;align-items:center;justify-content:center;color:var(--sub)}
 .cal .d.on{background:var(--acc);color:#fff;font-weight:700}
 .cal .d.today{outline:1.5px solid var(--tx)}
+.cal .d.on{cursor:pointer}
+.cal .d.sel{box-shadow:0 0 0 2.5px var(--acc2)}
 .err{color:#ff8a8a;font-size:13px}
 .foot{color:var(--sub);font-size:11px;text-align:center;margin-top:14px}
 
@@ -183,6 +185,7 @@ async function undo(){
   if(!confirm(`마지막 기록을 지울까요?\n${last.d} ${last.e} ${last.s}세트 ${last.w}kg × ${last.r===null?'?':last.r}`))return;
   try{const j=await post({action:'undo'});if(j.ok){R=j.rows.map(norm);stamp();render();toast('마지막 세트를 지웠어요')}else toast('지우기 실패: '+j.error,1)}catch(e){toast('지우기 실패',1)}
 }
+function pickDay(d){SEL=d;render();document.getElementById('day').scrollIntoView({behavior:'smooth',block:'start'})}
 function render(){
   const dates=[...new Set(R.map(x=>x.d))].sort().reverse();
   if(!SEL||!dates.includes(SEL))SEL=dates[0];
@@ -218,7 +221,7 @@ function renderCal(){
   const t=todayStr();const y=+t.slice(0,4),mo=+t.slice(5,7);const days=new Set(R.map(x=>x.d));
   const first=new Date(y,mo-1,1).getDay();const n=new Date(y,mo,0).getDate();let cnt=0;
   let h=DOW.map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(first);
-  for(let i=1;i<=n;i++){const ds=`${y}-${String(mo).padStart(2,'0')}-${String(i).padStart(2,'0')}`;const on=days.has(ds);if(on)cnt++;h+=`<div class="d ${on?'on':''} ${ds===t?'today':''}">${i}</div>`}
+  for(let i=1;i<=n;i++){const ds=`${y}-${String(mo).padStart(2,'0')}-${String(i).padStart(2,'0')}`;const on=days.has(ds);if(on)cnt++;h+=`<div class="d ${on?'on':''} ${ds===t?'today':''} ${on&&ds===SEL?'sel':''}" ${on?`onclick="pickDay('${ds}')"`:''}>${i}</div>`}
   document.getElementById('cal').innerHTML=h;document.getElementById('calT').textContent=`${mo}월 운동한 날 · ${cnt}일`;
 }
 function renderBest(){
