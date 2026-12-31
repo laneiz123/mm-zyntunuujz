@@ -85,6 +85,8 @@ th{color:var(--sub);font-weight:600;font-size:12px}
   <div id="form">
     <label>운동</label><input type="text" id="fEx" list="exList" placeholder="예: 체스트프레스" oninput="exChanged()"><datalist id="exList"></datalist>
     <div class="qex" id="qex"></div>
+    <button class="lnk" style="margin-top:8px" onclick="togCable()">케이블 스테이션 종목 ▾</button>
+    <div id="cable" style="display:none"></div>
         <div class="row2">
       <div><label>무게(kg)</label><div class="step"><button onclick="bump('fW',-2.5)">−</button><input type="number" inputmode="decimal" id="fW" step="0.5"><button onclick="bump('fW',2.5)">+</button></div></div>
       <div><label>횟수</label><div class="step"><button onclick="bump('fR',-1)">−</button><input type="number" inputmode="numeric" id="fR"><button onclick="bump('fR',1)">+</button></div></div>
@@ -133,19 +135,30 @@ function setupForm(){
   const pin=WPIN;document.getElementById('pinBox').style.display=pin?'none':'block';document.getElementById('form').style.display=pin?'block':'none';
   const fd=document.getElementById('fD');if(!fd.value)fd.value=todayStr();
   const exs=[];[...R].reverse().forEach(x=>{if(!exs.includes(x.e))exs.push(x.e)});
-  document.getElementById('exList').innerHTML=exs.map(e=>`<option value="${e}">`).join('');
+  const all=[...exs,...CABLE.flatMap(g=>g[1]).filter(e=>!exs.includes(e))];
+  document.getElementById('exList').innerHTML=all.map(e=>`<option value="${e}">`).join('');
+  document.getElementById('cable').innerHTML=CABLE.map(g=>`<div style="font-size:12px;color:var(--sub);margin:8px 0 4px">${g[0]}</div><div class="qex">${g[1].map(e=>`<button onclick="pickEx('${e}')">${e}</button>`).join('')}</div>`).join('');
   document.getElementById('qex').innerHTML=exs.slice(0,6).map(e=>`<button onclick="pickEx('${e.replace(/'/g,"\\'")}')">${e}</button>`).join('');
   }
+const CABLE=[
+ ['가슴',['케이블 크로스오버','케이블 플라이','로우 케이블 플라이','하이 케이블 플라이']],
+ ['등',['케이블 랫풀다운','시티드 케이블 로우','원암 케이블 로우','케이블 스트레이트암 풀다운','케이블 풀오버']],
+ ['어깨',['케이블 레터럴 레이즈','케이블 프론트 레이즈','페이스풀','케이블 리어델트 플라이','케이블 업라이트 로우']],
+ ['팔',['케이블 푸시다운','케이블 로프 푸시다운','케이블 트라이셉 익스텐션','케이블 컬','케이블 해머컬']],
+ ['하체',['케이블 힙 킥백','케이블 풀스루','케이블 힙 어브덕션']],
+ ['복근',['케이블 크런치','케이블 우드찹']]
+];
+function togCable(){const c=document.getElementById('cable');c.style.display=c.style.display==='none'?'block':'none'}
 const PMAP=[
- ['복근',['옆구리','복근','크런치','플랭크','레그레이즈','레그 레이즈','싯업','윗몸','러시안','사이드 벤드','사이드벤드','코어','행잉','앱','ab']],
+ ['복근',['옆구리','복근','크런치','플랭크','레그레이즈','레그 레이즈','싯업','윗몸','러시안','사이드 벤드','사이드벤드','코어','행잉','우드찹','앱','ab']],
  ['유산소',['러닝','런닝','트레드밀','사이클','자전거','천국의','스텝밀','계단','로잉','줄넘기','걷기','유산소','버피']],
- ['하체',['스쿼트','레그','런지','데드','힙','카프','종아리','하체','브이스쿼트','핵','스모','굿모닝','글ute','글루트','어덕','어브덕','이너','아웃','불가리안','스텝업']],
+ ['하체',['스쿼트','레그','런지','데드','힙','카프','종아리','하체','브이스쿼트','핵','스모','굿모닝','글ute','글루트','어덕','어브덕','이너','아웃','불가리안','스텝업','풀스루']],
  ['어깨',['숄더','오버헤드','밀리터리','레터럴','레이즈','페이스풀','리어델트','리어 델트','어깨','슈러그','업라이트']],
  ['팔',['컬','바이셉','이두','삼두','트라이셉','푸시다운','푸쉬다운','킥백','스컬','딥스','해머','프리처','암']],
- ['등',['랫','풀다운','풀업','턱걸이','로우','로잉머신','등','백','친업','풀오버','하이로우','티바','t바']],
+ ['등',['스트레이트암','랫','풀다운','풀업','턱걸이','로우','로잉머신','등','백','친업','풀오버','하이로우','티바','t바']],
  ['가슴',['벤치','체스트','플라이','펙덱','가슴','푸시업','푸쉬업','팔굽혀','인클라인','디클라인','크로스오버','딥']]
 ];
-function guessPart(e){const last=[...R].reverse().find(x=>x.e===e&&x.p);if(last)return last.p;const k=e.toLowerCase().replace(/\s+/g,'');for(const [p,ws] of PMAP){if(ws.some(w=>k.includes(w.toLowerCase().replace(/\s+/g,''))))return p}return '기타'}
+function guessPart(e){const last=[...R].reverse().find(x=>x.e===e&&x.p);if(last)return last.p;const cg=CABLE.find(g=>g[1].includes(e));if(cg)return cg[0];const k=e.toLowerCase().replace(/\s+/g,'');for(const [p,ws] of PMAP){if(ws.some(w=>k.includes(w.toLowerCase().replace(/\s+/g,''))))return p}return '기타'}
 function pickEx(e){document.getElementById('fEx').value=e;exChanged()}
 function exChanged(){const e=document.getElementById('fEx').value.trim();const last=[...R].reverse().find(x=>x.e===e);if(last){document.getElementById('fW').value=last.w;if(last.r!==null)document.getElementById('fR').value=last.r}}
 function bump(id,d){const el=document.getElementById(id);let v=parseFloat(el.value)||0;v=Math.max(0,Math.round((v+d)*10)/10);el.value=v}
