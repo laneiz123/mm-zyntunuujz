@@ -105,7 +105,7 @@ th{color:var(--sub);font-weight:600;font-size:12px}
 <div class="chips" id="chips"></div>
 <div id="day"></div>
 <div class="card"><div class="ttl">최근 7일 부위별 세트</div><div id="parts"></div></div>
-<div class="card"><div class="ttl" id="calT">이번 달 운동한 날</div><div class="cal" id="cal"></div></div>
+<div class="card"><div class="ttl" style="display:flex;justify-content:space-between;align-items:center"><button class="lnk" style="text-decoration:none;font-size:18px" onclick="calMove(-1)">‹</button><span id="calT">이번 달 운동한 날</span><button class="lnk" style="text-decoration:none;font-size:18px" onclick="calMove(1)">›</button></div><div class="cal" id="cal"></div></div>
 <div class="card"><div class="ttl">운동별 변화</div><select id="exSel" onchange="drawTrend()"></select><div id="trend"></div></div>
 <div class="card"><div class="ttl">운동별 최고 기록</div><div id="best"></div></div>
 <div class="foot">여기서 넣은 기록은 구글 시트 '웨이트 기록표'에 바로 저장돼요.</div>
@@ -185,6 +185,7 @@ async function undo(){
   if(!confirm(`마지막 기록을 지울까요?\n${last.d} ${last.e} ${last.s}세트 ${last.w}kg × ${last.r===null?'?':last.r}`))return;
   try{const j=await post({action:'undo'});if(j.ok){R=j.rows.map(norm);stamp();render();toast('마지막 세트를 지웠어요')}else toast('지우기 실패: '+j.error,1)}catch(e){toast('지우기 실패',1)}
 }
+let CALOFF=0;function calMove(n){CALOFF+=n;renderCal()}
 function pickDay(d){SEL=d;render();document.getElementById('day').scrollIntoView({behavior:'smooth',block:'start'})}
 function render(){
   const dates=[...new Set(R.map(x=>x.d))].sort().reverse();
@@ -218,7 +219,7 @@ function renderParts(){
   document.getElementById('parts').innerHTML=arr.length?arr.map(([p,n])=>`<div class="bar"><span class="l">${p}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><span class="v">${n}세트</span></div>`).join(''):'<div class="note">최근 7일 기록이 없어요.</div>';
 }
 function renderCal(){
-  const t=todayStr();const y=+t.slice(0,4),mo=+t.slice(5,7);const days=new Set(R.map(x=>x.d));
+  const t=todayStr();const bd=new Date(+t.slice(0,4),+t.slice(5,7)-1+CALOFF,1);const y=bd.getFullYear(),mo=bd.getMonth()+1;const days=new Set(R.map(x=>x.d));
   const first=new Date(y,mo-1,1).getDay();const n=new Date(y,mo,0).getDate();let cnt=0;
   let h=DOW.map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(first);
   for(let i=1;i<=n;i++){const ds=`${y}-${String(mo).padStart(2,'0')}-${String(i).padStart(2,'0')}`;const on=days.has(ds);if(on)cnt++;h+=`<div class="d ${on?'on':''} ${ds===t?'today':''} ${on&&ds===SEL?'sel':''}" ${on?`onclick="pickDay('${ds}')"`:''}>${i}</div>`}
